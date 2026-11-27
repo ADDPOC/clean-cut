@@ -49,6 +49,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 select,textarea,input[type=text]{font:500 15px var(--body);background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
 textarea{width:100%;min-height:180px;font-family:var(--mono);font-size:13px;resize:vertical}
 canvas#wave{width:100%;height:110px;display:block;border-radius:10px;background:#0c0a12;border:1px solid var(--line);cursor:pointer;touch-action:manipulation}
+#vid{width:100%;max-height:52vh;border-radius:10px;background:#000;display:block}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .progress{height:8px;border-radius:99px;background:var(--panel-2);overflow:hidden;border:1px solid var(--line)}
@@ -111,15 +112,16 @@ footer{color:var(--muted);font-size:12px;text-align:center;letter-spacing:.08em}
   </header>
 
   <section class="panel" aria-labelledby="h-load">
-    <h2 id="h-load"><span class="step">1</span>Load a track</h2>
+    <h2 id="h-load"><span class="step">1</span>Load a song or video</h2>
     <label class="drop" id="drop" tabindex="0">
-      <strong>Tap to pick a song or clip</strong>
-      <span class="hint">MP3, WAV, M4A, OGG. Nothing is uploaded; it all runs on this device.</span>
-      <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,.mp4" hidden>
+      <strong>Tap to pick a song or video</strong>
+      <span class="hint">MP3, WAV, M4A, MP4, MOV, WEBM. Nothing is uploaded; it all runs on this device.</span>
+      <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,.mp4,.mov,.m4v,.mkv" hidden>
     </label>
     <div id="loaded" hidden>
       <div class="file-row"><span class="file-name" id="fname"></span><span class="mono" id="fdur"></span></div>
     </div>
+    <video id="vid" playsinline muted preload="auto" hidden></video>
     <canvas id="wave" hidden aria-label="Waveform. Tap to jump to that spot."></canvas>
     <div class="legend" id="legend" hidden><span><i style="background:var(--red)"></i>Bleeped</span><span><i style="background:var(--gold)"></i>Playhead</span><span>Tap the wave to jump</span></div>
   </section>
@@ -261,13 +263,31 @@ drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){
 ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
 
+const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name);
+function decodeAny(ctx, ab){ return new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); }); }
 async function loadFile(f){
   stop();
-  const ctx = ensureCtx();
+  const ctx = ensureCtx(), vid = $("vid"), isVid = isVideoFile(f);
   setStatus($("scanStatus"), "Opening " + f.name + "…");
   try {
-    const ab = await f.arrayBuffer();
-    const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+    let buf;
+    try { buf = await decodeAny(ctx, await f.arrayBuffer()); }
+    catch(e){
+      if (!isVid) throw e;
+      setStatus($("scanStatus"), "Pulling the sound out of the video…");
+      const ff = await getFF(m => setStatus($("scanStatus"), m));
+      await ff.writeFile("in", new Uint8Array(await f.arrayBuffer()));
+      const rc = await ff.exec(["-i", "in", "-vn", "-ac", "2", "-ar", "48000", "-y", "x.wav"]);
+      if (rc !== 0) throw new Error("no audio");
+      const wav = await ff.readFile("x.wav");
+      try { await ff.deleteFile("in"); await ff.deleteFile("x.wav"); } catch(_){}
+      buf = await decodeAny(ctx, wav.buffer);
+    }
+    if (S.vidURL){ URL.revokeObjectURL(S.vidURL); S.vidURL = null; }
+    S.file = f; S.isVideo = isVid;
+    if (isVid){ S.vidURL = URL.createObjectURL(f); vid.src = S.vidURL; vid.hidden = false; }
+    else { vid.removeAttribute("src"); vid.hidden = true; }
+    $("export").textContent = isVid ? "Save clean video" : "Save clean file";
     S.buf = buf; S.dur = buf.duration; S.name = f.name.replace(/\.[^.]+$/,"");
     S.regions = []; S.words = []; S.offset = 0; S.dirty = true; S.clean = null;
     $("fname").textContent = f.name; $("fdur").textContent = fmt(S.dur,false);
@@ -278,7 +298,7 @@ async function loadFile(f){
     computePeaks(); drawWave(); renderRegions(); tick();
     setStatus($("scanStatus"), "Loaded. Tap Auto-scan, or press play and hold the red button on each bad word.");
   } catch(err){
-    setStatus($("scanStatus"), "That file couldn't be opened. Try an MP3, WAV or M4A.", "err");
+    setStatus($("scanStatus"), isVid ? "Couldn't read the sound in that video. Try an MP4 or MOV." : "That file couldn't be opened. Try an MP3, WAV or M4A.", "err");
   }
 }
 
@@ -316,7 +336,7 @@ function drawWave(){
 cv.addEventListener("click", e => {
   if (!S.buf) return; const r = cv.getBoundingClientRect();
   const t = Math.min(S.dur, Math.max(0, (e.clientX - r.left)/r.width * S.dur));
-  if (S.playing) play(t); else { S.offset = t; tick(); }
+  if (S.playing) play(t); else { S.offset = t; if (S.isVideo) $("vid").currentTime = t; tick(); }
 });
 window.addEventListener("resize", drawWave);
 
@@ -567,13 +587,14 @@ async function play(from, stopAt){
   S.src = src; S.startAt = ctx.currentTime; S.offset = from; S.playing = true; S.stopAt = stopAt;
   src.onended = () => { if (S.src === src){ S.offset = S.stopAt ? S.stopAt : 0; if (!S.stopAt && now() < S.dur - 0.1) S.offset = now(); S.playing = false; S.src = null; S.stopAt = null; syncPlay(); tick(); } };
   if (stopAt) src.start(0, from, Math.max(0.05, stopAt - from)); else src.start(0, from);
+  if (S.isVideo){ const v = $("vid"); v.currentTime = from; v.play().catch(() => {}); }
   syncPlay(); loop();
 }
 function stopSrc(){ if (S.src){ const s = S.src; S.src = null; try { s.onended = null; s.stop(); } catch(e){} } }
 function stop(){ if (S.playing){ S.offset = now(); } stopSrc(); S.playing = false; S.stopAt = null; syncPlay(); tick(); }
-function syncPlay(){ $("icoPlay").hidden = S.playing; $("icoPause").hidden = !S.playing; $("play").setAttribute("aria-label", S.playing ? "Pause" : "Play"); }
+function syncPlay(){ if (S.isVideo && !S.playing) $("vid").pause(); $("icoPlay").hidden = S.playing; $("icoPause").hidden = !S.playing; $("play").setAttribute("aria-label", S.playing ? "Pause" : "Play"); }
 function syncAB(){ $("abClean").setAttribute("aria-pressed", String(S.listen === "clean")); $("abOrig").setAttribute("aria-pressed", String(S.listen === "orig")); }
-function tick(){ $("clock").textContent = fmt(now()) + " / " + fmt(S.dur, false); drawWave(); }
+function tick(){ if (S.isVideo && S.playing){ const v = $("vid"); if (!v.seeking && Math.abs(v.currentTime - now()) > 0.3) v.currentTime = now(); } $("clock").textContent = fmt(now()) + " / " + fmt(S.dur, false); drawWave(); }
 function loop(){ cancelAnimationFrame(S.rafId); const f = () => { tick(); if (S.playing) S.rafId = requestAnimationFrame(f); }; f(); }
 $("play").addEventListener("click", () => { if (S.playing) stop(); else play(S.offset >= S.dur - 0.05 ? 0 : S.offset); });
 $("abClean").addEventListener("click", () => { S.listen = "clean"; syncAB(); if (S.playing) play(now()); });
@@ -735,9 +756,57 @@ async function recordRealtime(onP){
 if (IN_VIEWER){
   window.claude.use("downloads").then(dl => { S.dl = dl; if (!dl){ $("saveHint").textContent = "Saving files isn't available in this view. Open Clean Cut in a browser to save."; } }).catch(() => {});
 }
+const FFB = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/", FFC = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/";
+async function blobURL(u, type){ const r = await fetch(u); if (!r.ok) throw new Error("download failed"); return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type })); }
+async function getFF(say){
+  if (S.ff) return S.ff;
+  if (IN_VIEWER) throw new Error("video works in your installed Clean Cut app, not in this view");
+  if (say) say("Loading the video engine (about 30 MB the first time)…");
+  if (!window.FFmpegWASM) await loadScript(FFB + "ffmpeg.js");
+  const ff = new FFmpegWASM.FFmpeg();
+  await ff.load({ classWorkerURL: await blobURL(FFB + "814.ffmpeg.js", "text/javascript"), coreURL: await blobURL(FFC + "ffmpeg-core.js", "text/javascript"), wasmURL: await blobURL(FFC + "ffmpeg-core.wasm", "application/wasm") });
+  S.ff = ff; return ff;
+}
+async function exportVideo(st, pr){
+  const ff = await getFF(m => setStatus(st, m));
+  setStatus(st, "Building the clean sound…"); setProg(pr, 0.05);
+  const wav = wavBlob(await getClean());
+  const ext = ((S.file.name.match(/\.([a-z0-9]+)$/i) || [0, "mp4"])[1]).toLowerCase();
+  const inName = "in." + ext;
+  await ff.writeFile(inName, new Uint8Array(await S.file.arrayBuffer()));
+  await ff.writeFile("clean.wav", new Uint8Array(await wav.arrayBuffer()));
+  const onP = ({ progress }) => { if (progress >= 0 && progress <= 1){ setProg(pr, 0.1 + progress*0.85); setStatus(st, "Putting the clean sound on your video… " + Math.round(progress*100) + "%"); } };
+  ff.on("progress", onP);
+  setStatus(st, "Putting the clean sound on your video…");
+  const tail = ["-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", "-y", "out.mp4"];
+  let rc = await ff.exec(["-i", inName, "-i", "clean.wav", "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", ...tail]);
+  if (rc !== 0){
+    setStatus(st, "Re-encoding the video (this one takes longer)…");
+    rc = await ff.exec(["-i", inName, "-i", "clean.wav", "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p", ...tail]);
+  }
+  ff.off("progress", onP);
+  if (rc !== 0) throw new Error("the video couldn't be rebuilt");
+  const out = await ff.readFile("out.mp4");
+  for (const n of [inName, "clean.wav", "out.mp4"]) { try { await ff.deleteFile(n); } catch(_){} }
+  return new Blob([out.buffer], { type: "video/mp4" });
+}
 $("export").addEventListener("click", async () => {
   if (!S.buf) return;
   const st = $("expStatus"), pr = $("expProg"), btn = $("export"); stop();
+  if (S.isVideo){
+    btn.disabled = true; setProg(pr, 0);
+    const base = (S.name || "video") + " (Clean Cut)";
+    try {
+      const blob = await exportVideo(st, pr);
+      if (S.dl) await S.dl.save({ filename: base + ".mp4", data: blob });
+      else { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = base + ".mp4"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000); }
+      setProg(pr, 1); setStatus(st, "Saved " + base + ".mp4", "good");
+    } catch(err){
+      const dec = err && err.code === "declined";
+      setStatus(st, dec ? "Save cancelled." : "Couldn't save the video: " + ((err && err.message) || err), dec ? "" : "err");
+    } finally { btn.disabled = false; setTimeout(() => setProg(pr, null), 800); }
+    return;
+  }
   btn.disabled = true; setProg(pr, 0); setStatus(st, "Building the clean version…");
   const onP = (f, rt) => { setProg(pr, f); setStatus(st, rt ? ("Recording the clean version in real time… " + Math.round(f*100) + "%") : ("Encoding… " + Math.round(f*100) + "%")); };
   const base = (S.name || "track") + " (Clean Cut)";
