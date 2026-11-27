@@ -1,0 +1,772 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08060d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Clean Cut"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><title>Embassy Clean Cut</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one stacked column of "rack" panels under a crest header; a fixed transport deck along the bottom once a track is loaded. Brand world: black, Embassy purple, Embassy gold. Single dark theme by choice. */
+:root{
+  --ink:#08060d; --panel:#13101b; --panel-2:#1c1728; --line:#2e2642;
+  --fg:#f2eff9; --muted:#a69dbc; --purple:#8e44ff; --purple-2:#c08bff;
+  --gold:#f3b80a; --gold-2:#ffd968; --red:#ff5a6e; --ok:#46d39a;
+  --display:"Russo One","Arial Black",Impact,sans-serif;
+  --body:"Barlow","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:14px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--ink);color:var(--fg)}
+body{font-family:var(--body);font-size:16px;line-height:1.45;
+  background:radial-gradient(1200px 500px at 50% -180px,#2a1452 0%,transparent 70%),var(--ink);
+  min-height:100%;}
+.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 150px;display:flex;flex-direction:column;gap:16px}
+header.crest{display:flex;align-items:center;gap:14px;padding-block:6px 4px}
+header.crest img{width:64px;height:64px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(142,68,255,.55)}
+.brand{min-width:0}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(22px,6vw,34px);line-height:1;letter-spacing:.02em;
+  background:linear-gradient(180deg,#ffffff 0%,#d9d4e6 55%,#9a92b0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance}
+.brand h1 span{background:linear-gradient(180deg,var(--gold-2),var(--gold) 60%,#b47f00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{margin:0;font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:10px}
+.panel h2 .step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--purple);color:#fff;font-size:12px;letter-spacing:0}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.drop{border:2px dashed #4a3d6b;border-radius:12px;padding:22px 16px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--gold);background:rgba(243,184,10,.05)}
+.drop strong{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.04em}
+.file-row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.file-name{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
+button,.btn{font:600 15px var(--body);border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);padding:10px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{border-color:#4a3d6b}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,.drop:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(180deg,#9d58ff,#6f22e6);border-color:#a873ff;color:#fff}
+.gold{background:linear-gradient(180deg,var(--gold-2),var(--gold));border-color:var(--gold-2);color:#1a1200}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+select,textarea,input[type=text]{font:500 15px var(--body);background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+textarea{width:100%;min-height:180px;font-family:var(--mono);font-size:13px;resize:vertical}
+canvas#wave{width:100%;height:110px;display:block;border-radius:10px;background:#0c0a12;border:1px solid var(--line);cursor:pointer;touch-action:manipulation}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.progress{height:8px;border-radius:99px;background:var(--panel-2);overflow:hidden;border:1px solid var(--line)}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--gold));transition:width .2s}
+.status{font-size:14px;color:var(--muted);margin:0;min-height:1.4em}
+.status.err{color:var(--red)}
+.status.good{color:var(--ok)}
+.transcript{max-height:260px;overflow:auto;background:#0c0a12;border:1px solid var(--line);border-radius:10px;padding:10px;line-height:2.1;font-size:15px}
+.w{display:inline;background:none;border:0;min-height:0;padding:2px 3px;border-radius:5px;font:500 15px var(--body);color:var(--fg);cursor:pointer}
+.w:hover{background:var(--panel-2)}
+.w.hit{background:var(--red);color:#fff}
+.w.hit.manual-off{background:none;color:var(--fg);text-decoration:line-through;opacity:.6}
+.sounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.snd{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:12px;min-height:72px;border:1px solid var(--line);background:var(--panel-2)}
+.snd b{font-family:var(--display);font-weight:400;font-size:14px;letter-spacing:.03em}
+.snd small{color:var(--muted);font-weight:500;font-size:12.5px}
+.snd[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:linear-gradient(180deg,#2a2036,#1c1728)}
+.snd[aria-pressed="true"] b{color:var(--gold-2)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.sliders label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.sliders label span.v{color:var(--fg);font-family:var(--mono);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.regions{display:flex;flex-direction:column;gap:8px}
+.reg{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.reg-top{display:flex;align-items:center;gap:10px}
+.reg-top .lbl{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer}
+.reg-top .lbl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reg button{min-height:38px;padding:6px 10px;font-size:14px}
+.reg .nudge{display:none;gap:6px;flex-wrap:wrap}
+.reg.open .nudge{display:flex}
+.chip{font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);align-self:flex-start}
+.chip.auto{color:var(--purple-2);border-color:#4b2f80}
+.chip.manual{color:var(--gold);border-color:#6b5310}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:12px;border:1px dashed var(--line);border-radius:10px}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--muted);font-weight:600}
+.deck{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(14,11,21,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-top:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.deck-in{max-width:780px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.deck .play{width:52px;height:52px;border-radius:50%;padding:0;flex:none}
+.deck .time{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ab{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;align-self:flex-start}
+.ab button{border:0;border-radius:0;min-height:30px;padding:4px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--muted)}
+.ab button[aria-pressed="true"]{background:var(--purple);color:#fff}
+.mark{flex:none;min-width:110px;height:52px;border-radius:12px;font-family:var(--display);font-weight:400;letter-spacing:.06em;background:linear-gradient(180deg,#3a1f1f,#2a1515);border-color:#6b2a33;color:#ffd5db;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mark.down{background:var(--red);color:#fff;border-color:var(--red);transform:scale(.97)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--gold);color:#1a1200;font-weight:700;padding:10px 16px;border-radius:99px;z-index:30;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.notice{background:rgba(142,68,255,.12);border:1px solid #4b2f80;border-radius:10px;padding:10px 12px;font-size:14px;color:#dccbff}
+footer{color:var(--muted);font-size:12px;text-align:center;letter-spacing:.08em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+
+<div class="wrap">
+  <header class="crest">
+    <img src="icon-192.png" alt="The Embassy Group HQ logo">
+    <div class="brand">
+      <h1>EMBASSY <span>CLEAN CUT</span></h1>
+      <p>The Embassy Group HQ · Audio censor</p>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="h-load">
+    <h2 id="h-load"><span class="step">1</span>Load a track</h2>
+    <label class="drop" id="drop" tabindex="0">
+      <strong>Tap to pick a song or clip</strong>
+      <span class="hint">MP3, WAV, M4A, OGG. Nothing is uploaded; it all runs on this device.</span>
+      <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,.mp4" hidden>
+    </label>
+    <div id="loaded" hidden>
+      <div class="file-row"><span class="file-name" id="fname"></span><span class="mono" id="fdur"></span></div>
+    </div>
+    <canvas id="wave" hidden aria-label="Waveform. Tap to jump to that spot."></canvas>
+    <div class="legend" id="legend" hidden><span><i style="background:var(--red)"></i>Bleeped</span><span><i style="background:var(--gold)"></i>Playhead</span><span>Tap the wave to jump</span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-find">
+    <h2 id="h-find"><span class="step">2</span>Find the bad words</h2>
+    <p class="hint"><b>Auto-scan</b> listens to the track and flags words from your list. Rap and loud mixes are harder, so give it a listen after. <b>Hold to mark</b> (bottom bar) lets you bleep anything by hand while it plays. On a computer, hold the B key.</p>
+    <div class="row">
+      <select id="model" aria-label="Scan quality">
+        <option value="Xenova/whisper-tiny.en">Fast scan</option>
+        <option value="Xenova/whisper-base.en" selected>Accurate scan</option>
+      </select>
+      <button class="primary" id="scan" disabled>Auto-scan</button>
+    </div>
+    <div class="progress" id="prog" hidden><div></div></div>
+    <p class="status" id="scanStatus" role="status"></p>
+    <div class="notice" id="viewerNote" hidden>Auto-scan downloads a speech model the first time (about 80&nbsp;MB, then it's cached). The Claude viewer blocks that download, so in this view use <b>Hold to mark</b>. Open your installed copy of Clean Cut to auto-scan.</div>
+    <div id="transWrap" hidden>
+      <p class="hint" style="margin-bottom:6px">Tap any word to bleep it or let it through.</p>
+      <div class="transcript" id="transcript"></div>
+    </div>
+    <details>
+      <summary>Bad word list</summary>
+      <p class="hint" style="margin:8px 0">One per line. Put <span class="mono">*</span> at the end to catch every ending (so <span class="mono">dang*</span> also catches dangit). Saved on this device.</p>
+      <textarea id="wordlist" spellcheck="false" aria-label="Bad word list"></textarea>
+      <div class="row" style="margin-top:8px"><button id="saveWords">Save list</button><button id="resetWords">Reset to default</button></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="h-sound">
+    <h2 id="h-sound"><span class="step">3</span>Pick the censor sound</h2>
+    <div class="sounds" id="sounds" role="group" aria-label="Censor sound"></div>
+    <input type="file" id="customFile" accept="audio/*" hidden>
+    <div class="sliders">
+      <label for="pad">Extra cover around each word <span class="v" id="padV"></span><input type="range" id="pad" min="0" max="200" step="10" value="50"></label>
+      <label for="vol">Censor volume <span class="v" id="volV"></span><input type="range" id="vol" min="10" max="100" step="5" value="70"></label>
+      <label for="pitch" id="pitchWrap">Bleep pitch <span class="v" id="pitchV"></span><input type="range" id="pitch" min="400" max="2000" step="50" value="1000"></label>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-list">
+    <h2 id="h-list"><span class="step">4</span>Bleeps <span class="mono" id="regCount" style="color:var(--muted)"></span></h2>
+    <div class="regions" id="regions"><div class="empty">No bleeps yet. Auto-scan, or hold the red button while the track plays.</div></div>
+    <div class="row" id="regTools" hidden><button id="clearAll">Remove all bleeps</button></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-save">
+    <h2 id="h-save"><span class="step">5</span>Save the clean version</h2>
+    <p class="hint" id="saveHint">Builds a new file with every bleep baked in. Your original stays untouched.</p>
+    <div class="row"><button class="gold" id="export" disabled>Save clean file</button></div>
+    <div class="progress" id="expProg" hidden><div></div></div>
+    <p class="status" id="expStatus" role="status"></p>
+  </section>
+
+  <footer>EMBASSY CLEAN CUT · THE EMBASSY GROUP HQ</footer>
+</div>
+
+<div class="deck" id="deck" hidden>
+  <div class="deck-in">
+    <button class="play primary" id="play" aria-label="Play">
+      <svg id="icoPlay" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <svg id="icoPause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+    <div class="time">
+      <div class="ab" role="group" aria-label="Listen to">
+        <button id="abClean" aria-pressed="true">Clean</button>
+        <button id="abOrig" aria-pressed="false">Original</button>
+      </div>
+      <span class="mono" id="clock">0:00.0 / 0:00</span>
+    </div>
+    <button class="mark" id="mark" aria-label="Hold to mark a bleep">HOLD TO<br>BLEEP</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const ROT = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97));
+const DEFAULT_WORDS = ROT("shpx*|*shpxre*|zbgures*|fuvg*|ohyyfuvg*|*fuvggre|ovgpu*|phag*|avtt*|juber*|chffl*|chffvrf|qvpx|qvpxf|qvpxurnq*|pbpx|pbpxf|pbpxfhpxre*|nff|nffrf|nffubyr*|qhzonff*|wnpxnff*|onqnff|qnza|qnzarq|qnzzvg|tbqqnza*|onfgneq*|ubr|ubrf|fyhg*|cvff*|snttbg*|snt|sntf|gjng*|jnaxre*|gvg|gvgf|gvggvrf|qbhpur*").split("|");
+const IN_VIEWER = !!(window.claude && typeof window.claude.use === "function");
+
+const S = {
+  ctx: null, buf: null, name: "", dur: 0, peaks: null,
+  regions: [], words: [], nextId: 1,
+  sound: "bleep", custom: null, customName: "",
+  pad: 0.05, vol: 0.7, pitch: 1000,
+  clean: null, dirty: true, listen: "clean",
+  playing: false, src: null, startAt: 0, offset: 0,
+  markStart: null, list: DEFAULT_WORDS.slice(), dl: null, worker: null, rafId: 0
+};
+
+/* ---------- storage (per-device convenience) ---------- */
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const savedList = store.get("ecc.words");
+if (savedList) S.list = savedList.split("\n").map(s=>s.trim()).filter(Boolean);
+const savedSound = store.get("ecc.sound"); if (savedSound && savedSound !== "custom") S.sound = savedSound;
+["pad","vol","pitch"].forEach(k=>{ const v = store.get("ecc."+k); if (v !== null && !isNaN(+v)) S[k] = +v; });
+
+/* ---------- helpers ---------- */
+const fmt = (t, tenths=true) => { t = Math.max(0,t); const m = Math.floor(t/60), s = t - m*60;
+  return m + ":" + (tenths ? s.toFixed(1).padStart(4,"0") : String(Math.floor(s)).padStart(2,"0")); };
+let toastT;
+function toast(msg){ const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(()=>el.hidden=true, 2600); }
+function ensureCtx(){
+  if (!S.ctx){ const AC = window.AudioContext || window.webkitAudioContext; S.ctx = new AC(); }
+  if (S.ctx.state === "suspended") S.ctx.resume();
+  return S.ctx;
+}
+function setStatus(el, msg, kind){ el.textContent = msg; el.className = "status" + (kind ? " "+kind : ""); }
+function setProg(el, frac){ el.hidden = frac == null; if (frac != null) el.firstElementChild.style.width = Math.round(frac*100) + "%"; }
+
+/* ---------- word matching ---------- */
+function compile(list){
+  return list.map(w => w.toLowerCase().trim()).filter(Boolean).map(w => {
+    const esc = w.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,"[a-z']*");
+    return new RegExp("^" + esc + "$");
+  });
+}
+let RX = compile(S.list);
+function norm(t){ return t.toLowerCase().replace(/[^a-z*'-]/g,"").replace(/^['-]+|['-]+$/g,""); }
+function isBad(text){
+  const n = norm(text); if (!n) return false;
+  if (/^[a-z]+\*+[a-z*]*$/.test(n)) return true;        // model wrote it pre-censored, like f**k
+  const parts = [n, ...n.split(/[-']/)];
+  return parts.some(p => p && RX.some(rx => rx.test(p) || rx.test(p.replace(/'/g,""))));
+}
+
+/* ---------- loading ---------- */
+const drop = $("drop");
+$("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ""; });
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("file").click(); } });
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+async function loadFile(f){
+  stop();
+  const ctx = ensureCtx();
+  setStatus($("scanStatus"), "Opening " + f.name + "…");
+  try {
+    const ab = await f.arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+    S.buf = buf; S.dur = buf.duration; S.name = f.name.replace(/\.[^.]+$/,"");
+    S.regions = []; S.words = []; S.offset = 0; S.dirty = true; S.clean = null;
+    $("fname").textContent = f.name; $("fdur").textContent = fmt(S.dur,false);
+    $("loaded").hidden = false; $("wave").hidden = false; $("legend").hidden = false; $("deck").hidden = false;
+    drop.querySelector("strong").textContent = "Pick a different track";
+    $("scan").disabled = false; $("export").disabled = false;
+    $("transWrap").hidden = true;
+    computePeaks(); drawWave(); renderRegions(); tick();
+    setStatus($("scanStatus"), "Loaded. Tap Auto-scan, or press play and hold the red button on each bad word.");
+  } catch(err){
+    setStatus($("scanStatus"), "That file couldn't be opened. Try an MP3, WAV or M4A.", "err");
+  }
+}
+
+/* ---------- waveform ---------- */
+const cv = $("wave");
+function computePeaks(){
+  const N = 1600, b = S.buf, len = b.length, step = Math.max(1, Math.floor(len/N));
+  const ch = [b.getChannelData(0), b.numberOfChannels > 1 ? b.getChannelData(1) : null];
+  const out = new Float32Array(N);
+  for (let i = 0; i < N; i++){
+    let m = 0; const s0 = i*step, s1 = Math.min(len, s0+step);
+    for (let j = s0; j < s1; j += 4){ const v = Math.abs(ch[0][j]) + (ch[1] ? Math.abs(ch[1][j]) : 0); if (v > m) m = v; }
+    out[i] = ch[1] ? m/2 : m;
+  }
+  let max = 0; for (const v of out) if (v > max) max = v;
+  S.peaks = out.map(v => v / (max || 1));
+}
+function drawWave(){
+  if (!S.buf || cv.hidden) return;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w*dpr)) { cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const mid = h/2, P = S.peaks, n = P.length, pos = now()/S.dur;
+  g.fillStyle = "rgba(255,90,110,.28)";
+  for (const r of S.regions){ const x0 = r.s/S.dur*w, x1 = Math.max(x0+2, r.e/S.dur*w); g.fillRect(x0,0,x1-x0,h); }
+  for (let x = 0; x < w; x++){
+    const v = P[Math.floor(x/w*n)] * (mid-6);
+    g.fillStyle = (x/w) <= pos ? "#a970ff" : "#4a3d6b";
+    g.fillRect(x, mid - v, 1, v*2 + 1);
+  }
+  g.fillStyle = "#ff5a6e";
+  for (const r of S.regions){ const x0 = r.s/S.dur*w, x1 = Math.max(x0+2, r.e/S.dur*w); g.fillRect(x0,h-4,x1-x0,4); }
+  g.fillStyle = "#f3b80a"; g.fillRect(Math.round(pos*w)-1, 0, 2, h);
+}
+cv.addEventListener("click", e => {
+  if (!S.buf) return; const r = cv.getBoundingClientRect();
+  const t = Math.min(S.dur, Math.max(0, (e.clientX - r.left)/r.width * S.dur));
+  if (S.playing) play(t); else { S.offset = t; tick(); }
+});
+window.addEventListener("resize", drawWave);
+
+/* ---------- censor sounds ---------- */
+const SOUNDS = [
+  ["bleep","Classic bleep","TV-style tone"],
+  ["quack","Duck quack","Quack quack"],
+  ["boing","Cartoon boing","Spring wobble"],
+  ["horn","Car horn","Honk it out"],
+  ["scratch","Record scratch","DJ wiki-wiki"],
+  ["reverse","Reverse","Plays the word backwards"],
+  ["silence","Silence","Just drops out"],
+  ["custom","Your own sound","Upload a clip"]
+];
+function renderSounds(){
+  const box = $("sounds"); box.textContent = "";
+  for (const [id, name, desc] of SOUNDS){
+    const b = document.createElement("button"); b.className = "snd"; b.type = "button"; b.dataset.id = id;
+    b.setAttribute("aria-pressed", String(S.sound === id));
+    const bn = document.createElement("b"); bn.textContent = name;
+    const sm = document.createElement("small"); sm.textContent = id === "custom" && S.customName ? S.customName : desc;
+    b.append(bn, sm);
+    b.addEventListener("click", () => {
+      if (id === "custom" && !S.custom){ $("customFile").click(); return; }
+      if (id === "custom" && S.sound === "custom"){ $("customFile").click(); return; }
+      S.sound = id; if (id !== "custom") store.set("ecc.sound", id);
+      renderSounds(); changed(); preview(id);
+    });
+    box.append(b);
+  }
+  $("pitchWrap").hidden = S.sound !== "bleep";
+}
+$("customFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const ctx = ensureCtx(); const ab = await f.arrayBuffer();
+    S.custom = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+    S.customName = f.name.replace(/\.[^.]+$/,""); S.sound = "custom"; renderSounds(); changed(); preview("custom");
+  } catch(err){ toast("That sound file couldn't be opened"); }
+});
+
+function noiseBuf(ctx, secs){
+  const b = ctx.createBuffer(1, Math.max(1, Math.ceil(secs*ctx.sampleRate)), ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; return b;
+}
+function env(g, t, len, peak, atk=0.008, rel=0.03){
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + atk);
+  g.gain.setValueAtTime(peak, Math.max(t + atk, t + len - rel));
+  g.gain.linearRampToValueAtTime(0.0001, t + len);
+}
+function addCensor(ctx, out, kind, t, d){
+  d = Math.max(0.12, d);
+  if (kind === "silence" || kind === "reverse") return;
+  if (kind === "bleep"){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = S.pitch;
+    env(g, t, d, 0.55, 0.005, 0.012); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02);
+  } else if (kind === "quack"){
+    const n = Math.max(1, Math.round(d/0.24)), step = Math.max(d, 0.2)/n;
+    for (let i = 0; i < n; i++){
+      const q = t + i*step, len = Math.min(0.2, step*0.92);
+      const o = ctx.createOscillator(); o.type = "sawtooth";
+      o.frequency.setValueAtTime(560, q); o.frequency.exponentialRampToValueAtTime(330, q + len);
+      const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.value = 1150; f1.Q.value = 2.2;
+      const f2 = ctx.createBiquadFilter(); f2.type = "peaking"; f2.frequency.value = 2600; f2.gain.value = 10;
+      const g = ctx.createGain(); env(g, q, len, 1.6, 0.01, 0.07);
+      o.connect(f1).connect(f2).connect(g).connect(out); o.start(q); o.stop(q + len + 0.02);
+    }
+  } else if (kind === "boing"){
+    const len = Math.max(d, 0.35), o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(330, t + len);
+    lfo.frequency.value = 16; lg.gain.setValueAtTime(90, t); lg.gain.exponentialRampToValueAtTime(8, t + len);
+    lfo.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.02, t + len);
+    o.connect(g).connect(out); o.start(t); lfo.start(t); o.stop(t + len + 0.02); lfo.stop(t + len + 0.02);
+  } else if (kind === "horn"){
+    const len = Math.max(d, 0.25), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    lp.type = "lowpass"; lp.frequency.value = 2200; env(g, t, len, 0.32, 0.015, 0.05); lp.connect(g).connect(out);
+    for (const f of [349, 440]){ const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.connect(lp); o.start(t); o.stop(t + len + 0.02); }
+  } else if (kind === "scratch"){
+    const len = Math.max(d, 0.2), src = ctx.createBufferSource(); src.buffer = noiseBuf(ctx, len + 0.05);
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 2.5;
+    const cyc = 0.13, steps = Math.max(2, Math.ceil(len/cyc*8)), curve = new Float32Array(steps);
+    for (let i = 0; i < steps; i++){ const ph = (i/steps*len/cyc) % 1; curve[i] = ph < 0.5 ? 500 + ph*2*3200 : 3700 - (ph-0.5)*2*3200; }
+    bp.frequency.setValueCurveAtTime(curve, t, len);
+    const g = ctx.createGain(); env(g, t, len, 2.2, 0.01, 0.04);
+    src.connect(bp).connect(g).connect(out); src.start(t); src.stop(t + len + 0.02);
+  } else if (kind === "custom" && S.custom){
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = S.custom;
+    if (S.custom.duration < d) src.loop = true;
+    env(g, t, d, 1, 0.005, 0.02); src.connect(g).connect(out); src.start(t); src.stop(t + d + 0.02);
+  }
+}
+async function preview(kind){
+  const ctx = ensureCtx();
+  if (kind === "silence"){ toast("Silence: the word just drops out"); return; }
+  if (kind === "reverse"){ toast(S.buf ? "Reverse: hear it on a bleep in the list" : "Reverse plays each word backwards"); return; }
+  const len = 0.7, oc = new OfflineAudioContext(1, Math.ceil(len*44100), 44100), g = oc.createGain();
+  g.gain.value = S.vol; g.connect(oc.destination); addCensor(oc, g, kind, 0.02, 0.55);
+  const b = await oc.startRendering(), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start();
+}
+
+/* ---------- sliders ---------- */
+function bindSlider(id, key, toVal, label){
+  const el = $(id), out = $(id+"V");
+  const fromVal = { pad: v => Math.round(v*1000), vol: v => Math.round(v*100), pitch: v => v }[key];
+  el.value = fromVal(S[key]); out.textContent = label(S[key]);
+  el.addEventListener("input", () => { S[key] = toVal(+el.value); out.textContent = label(S[key]); store.set("ecc."+key, S[key]); });
+  el.addEventListener("change", () => { changed(); if (key !== "pad") preview(S.sound); });
+}
+bindSlider("pad", "pad", v => v/1000, v => Math.round(v*1000) + " ms");
+bindSlider("vol", "vol", v => v/100, v => Math.round(v*100) + "%");
+bindSlider("pitch", "pitch", v => v, v => v + " Hz");
+
+/* ---------- regions ---------- */
+function addRegion(s, e, word, from, wordIdx){
+  s = Math.max(0, s); e = Math.min(S.dur, e);
+  const r = { id: S.nextId++, s, e, word: word || "Marked by hand", from, wordIdx };
+  S.regions.push(r); S.regions.sort((a,b) => a.s - b.s); return r;
+}
+function removeRegion(id){
+  const r = S.regions.find(x => x.id === id);
+  if (r && r.wordIdx != null && S.words[r.wordIdx]){ S.words[r.wordIdx].on = false; renderTranscript(); }
+  S.regions = S.regions.filter(x => x.id !== id);
+}
+let openId = null;
+function renderRegions(){
+  const box = $("regions"); box.textContent = "";
+  $("regCount").textContent = S.regions.length ? "(" + S.regions.length + ")" : "";
+  $("regTools").hidden = !S.regions.length;
+  if (!S.regions.length){
+    const d = document.createElement("div"); d.className = "empty";
+    d.textContent = S.buf ? "No bleeps yet. Auto-scan, or hold the red button while the track plays." : "Load a track to start.";
+    box.append(d); drawWave(); return;
+  }
+  for (const r of S.regions){
+    const row = document.createElement("div"); row.className = "reg" + (openId === r.id ? " open" : "");
+    const top = document.createElement("div"); top.className = "reg-top";
+    const pb = document.createElement("button"); pb.type = "button"; pb.setAttribute("aria-label", "Hear this bleep");
+    pb.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    pb.addEventListener("click", () => { S.listen = "clean"; syncAB(); play(Math.max(0, r.s - 1.2), r.e + 0.8); });
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.tabIndex = 0; lbl.setAttribute("role","button");
+    lbl.setAttribute("aria-expanded", String(openId === r.id)); lbl.title = "Adjust timing";
+    const b = document.createElement("b"); b.textContent = r.word;
+    const t = document.createElement("span"); t.className = "mono"; t.style.color = "var(--muted)"; t.textContent = fmt(r.s) + " – " + fmt(r.e);
+    lbl.append(b, t);
+    const toggle = () => { openId = openId === r.id ? null : r.id; renderRegions(); };
+    lbl.addEventListener("click", toggle); lbl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); } });
+    const chip = document.createElement("span"); chip.className = "chip " + (r.from === "auto" ? "auto" : "manual"); chip.textContent = r.from === "auto" ? "Auto" : "Hand";
+    const del = document.createElement("button"); del.type = "button"; del.setAttribute("aria-label","Remove this bleep"); del.textContent = "✕";
+    del.addEventListener("click", () => { removeRegion(r.id); renderRegions(); changed(); });
+    top.append(pb, lbl, chip, del);
+    const nud = document.createElement("div"); nud.className = "nudge";
+    const mk = (txt, fn) => { const x = document.createElement("button"); x.type = "button"; x.textContent = txt; x.addEventListener("click", () => { fn(); r.s = Math.max(0, Math.min(r.s, r.e - 0.05)); r.e = Math.min(S.dur, r.e); S.regions.sort((a,b)=>a.s-b.s); renderRegions(); changed(); }); return x; };
+    nud.append(
+      mk("Start earlier", () => r.s -= 0.1), mk("Start later", () => r.s = Math.min(r.e - 0.05, r.s + 0.1)),
+      mk("End earlier", () => r.e = Math.max(r.s + 0.05, r.e - 0.1)), mk("End later", () => r.e += 0.1)
+    );
+    row.append(top, nud); box.append(row);
+  }
+  drawWave();
+}
+$("clearAll").addEventListener("click", () => { S.regions = []; S.words.forEach(w => w.on = false); renderTranscript(); renderRegions(); changed(); toast("All bleeps removed"); });
+
+/* ---------- transcript ---------- */
+function renderTranscript(){
+  const box = $("transcript"); box.textContent = "";
+  S.words.forEach((w, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "w" + (w.on ? " hit" : "");
+    b.textContent = w.text; b.title = fmt(w.s);
+    b.addEventListener("click", () => {
+      if (w.on){ const r = S.regions.find(x => x.wordIdx === i); if (r) S.regions = S.regions.filter(x => x !== r); w.on = false; }
+      else { addRegion(w.s, w.e, w.text.trim(), "auto", i); w.on = true; }
+      renderTranscript(); renderRegions(); changed();
+    });
+    box.append(b, document.createTextNode(" "));
+  });
+}
+function applyListToWords(){
+  S.regions = S.regions.filter(r => r.from !== "auto");
+  S.words.forEach((w, i) => { w.on = isBad(w.text); if (w.on) addRegion(w.s, w.e, w.text.trim(), "auto", i); });
+  renderTranscript(); renderRegions(); changed();
+}
+
+/* ---------- word list editor ---------- */
+$("wordlist").value = S.list.join("\n");
+$("saveWords").addEventListener("click", () => {
+  S.list = $("wordlist").value.split("\n").map(s => s.trim()).filter(Boolean); RX = compile(S.list);
+  store.set("ecc.words", S.list.join("\n")); if (S.words.length) applyListToWords(); toast("Word list saved");
+});
+$("resetWords").addEventListener("click", () => {
+  S.list = DEFAULT_WORDS.slice(); RX = compile(S.list); $("wordlist").value = S.list.join("\n");
+  store.del("ecc.words"); if (S.words.length) applyListToWords(); toast("Back to the default list");
+});
+
+/* ---------- rendering the clean mix ---------- */
+function mergedRegions(){
+  const rs = S.regions.map(r => ({ s: Math.max(0, r.s - S.pad), e: Math.min(S.dur, r.e + S.pad) })).sort((a,b) => a.s - b.s);
+  const out = [];
+  for (const r of rs){ const l = out[out.length-1]; if (l && r.s <= l.e + 0.04) l.e = Math.max(l.e, r.e); else out.push({...r}); }
+  return out;
+}
+async function renderClean(sr, chans){
+  const b = S.buf; chans = chans || b.numberOfChannels; sr = sr || b.sampleRate;
+  const oc = new OfflineAudioContext(chans, Math.ceil(b.duration*sr), sr);
+  const src = oc.createBufferSource(); src.buffer = b;
+  const duck = oc.createGain(); duck.gain.setValueAtTime(1, 0);
+  src.connect(duck).connect(oc.destination);
+  const fx = oc.createGain(); fx.gain.value = S.vol; fx.connect(oc.destination);
+  const F = 0.012;
+  for (const r of mergedRegions()){
+    duck.gain.setValueAtTime(1, Math.max(0, r.s - F));
+    duck.gain.linearRampToValueAtTime(0, r.s);
+    duck.gain.setValueAtTime(0, r.e);
+    duck.gain.linearRampToValueAtTime(1, r.e + F);
+    if (S.sound === "reverse"){
+      const i0 = Math.floor(r.s*b.sampleRate), i1 = Math.min(b.length, Math.ceil(r.e*b.sampleRate)), n = Math.max(1, i1 - i0);
+      const rb = oc.createBuffer(b.numberOfChannels, n, b.sampleRate);
+      for (let c = 0; c < b.numberOfChannels; c++){ const s = b.getChannelData(c), d = rb.getChannelData(c); for (let k = 0; k < n; k++) d[k] = s[i1 - 1 - k] || 0; }
+      const rs = oc.createBufferSource(), rg = oc.createGain(); rs.buffer = rb; env(rg, r.s, r.e - r.s, 1, 0.006, 0.012);
+      rs.connect(rg).connect(oc.destination); rs.start(r.s);
+    } else addCensor(oc, fx, S.sound, r.s, r.e - r.s);
+  }
+  src.start(0);
+  return oc.startRendering();
+}
+let reT;
+function changed(){
+  S.dirty = true; drawWave();
+  if (S.playing && S.listen === "clean"){ clearTimeout(reT); reT = setTimeout(() => { if (S.playing && S.listen === "clean") play(now(), S.stopAt); }, 250); }
+}
+async function getClean(){
+  if (S.dirty || !S.clean){ S.clean = await renderClean(); S.dirty = false; }
+  return S.clean;
+}
+
+/* ---------- playback ---------- */
+function now(){ return S.playing ? Math.min(S.dur, S.offset + (S.ctx.currentTime - S.startAt)) : S.offset; }
+let playToken = 0;
+async function play(from, stopAt){
+  if (!S.buf) return;
+  const ctx = ensureCtx(), tok = ++playToken;
+  stopSrc();
+  const buf = S.listen === "clean" ? await getClean() : S.buf;
+  if (tok !== playToken) return;
+  from = Math.max(0, Math.min(from, S.dur - 0.01));
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  S.src = src; S.startAt = ctx.currentTime; S.offset = from; S.playing = true; S.stopAt = stopAt;
+  src.onended = () => { if (S.src === src){ S.offset = S.stopAt ? S.stopAt : 0; if (!S.stopAt && now() < S.dur - 0.1) S.offset = now(); S.playing = false; S.src = null; S.stopAt = null; syncPlay(); tick(); } };
+  if (stopAt) src.start(0, from, Math.max(0.05, stopAt - from)); else src.start(0, from);
+  syncPlay(); loop();
+}
+function stopSrc(){ if (S.src){ const s = S.src; S.src = null; try { s.onended = null; s.stop(); } catch(e){} } }
+function stop(){ if (S.playing){ S.offset = now(); } stopSrc(); S.playing = false; S.stopAt = null; syncPlay(); tick(); }
+function syncPlay(){ $("icoPlay").hidden = S.playing; $("icoPause").hidden = !S.playing; $("play").setAttribute("aria-label", S.playing ? "Pause" : "Play"); }
+function syncAB(){ $("abClean").setAttribute("aria-pressed", String(S.listen === "clean")); $("abOrig").setAttribute("aria-pressed", String(S.listen === "orig")); }
+function tick(){ $("clock").textContent = fmt(now()) + " / " + fmt(S.dur, false); drawWave(); }
+function loop(){ cancelAnimationFrame(S.rafId); const f = () => { tick(); if (S.playing) S.rafId = requestAnimationFrame(f); }; f(); }
+$("play").addEventListener("click", () => { if (S.playing) stop(); else play(S.offset >= S.dur - 0.05 ? 0 : S.offset); });
+$("abClean").addEventListener("click", () => { S.listen = "clean"; syncAB(); if (S.playing) play(now()); });
+$("abOrig").addEventListener("click", () => { S.listen = "orig"; syncAB(); if (S.playing) play(now()); });
+
+/* ---------- hold to mark ---------- */
+const markBtn = $("mark"), REACT = 0.28;
+function markDown(){
+  if (!S.buf) return;
+  if (!S.playing){ toast("Press play first, then hold on each bad word"); return; }
+  S.markStart = Math.max(0, now() - REACT); markBtn.classList.add("down");
+}
+function markUp(){
+  if (S.markStart == null) return;
+  let e = Math.max(0, now() - 0.08); const s = S.markStart; S.markStart = null; markBtn.classList.remove("down");
+  if (e - s < 0.3) e = s + 0.45;
+  addRegion(s, e, "Marked by hand", "manual"); renderRegions(); changed();
+  toast("Bleep added at " + fmt(s));
+}
+markBtn.addEventListener("pointerdown", e => { e.preventDefault(); try { markBtn.setPointerCapture(e.pointerId); } catch(_){} markDown(); });
+markBtn.addEventListener("pointerup", markUp);
+markBtn.addEventListener("pointercancel", markUp);
+markBtn.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase(); if (tag === "textarea" || tag === "input" || tag === "select") return;
+  if ((e.key === "b" || e.key === "B") && !e.repeat){ e.preventDefault(); markDown(); }
+  if (e.key === " " && S.buf && tag !== "button"){ e.preventDefault(); $("play").click(); }
+});
+document.addEventListener("keyup", e => { if (e.key === "b" || e.key === "B") markUp(); });
+
+/* ---------- auto-scan ---------- */
+const WORKER_SRC = `
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
+env.allowLocalModels = false;
+let asr = null, cur = null;
+self.onmessage = async (e) => {
+  const { audio, model } = e.data;
+  try {
+    if (!asr || cur !== model){
+      self.postMessage({ type: "status", msg: "Downloading the speech model (first time only)…" });
+      const files = {};
+      asr = await pipeline("automatic-speech-recognition", model, {
+        progress_callback: (p) => {
+          if (p.status === "progress" && p.total){ files[p.file] = [p.loaded, p.total];
+            let l = 0, t = 0; for (const k in files){ l += files[k][0]; t += files[k][1]; }
+            self.postMessage({ type: "load", frac: l / t }); }
+        }
+      });
+      cur = model;
+    }
+    const SR = 16000, SEG = 28 * SR, OV = 2 * SR, words = [];
+    const n = Math.max(1, Math.ceil(audio.length / SEG));
+    for (let i = 0; i < n; i++){
+      const a = Math.max(0, i * SEG - OV), b = Math.min(audio.length, (i + 1) * SEG + OV);
+      const out = await asr(audio.subarray(a, b), { return_timestamps: "word" });
+      const off = a / SR, lo = i * SEG / SR, hi = (i + 1) * SEG / SR;
+      for (const c of (out.chunks || [])){
+        const s = (c.timestamp[0] ?? 0) + off, en = (c.timestamp[1] ?? (c.timestamp[0] + 0.4)) + off;
+        if (s >= lo && s < hi) words.push({ text: c.text, s, e: en });
+      }
+      self.postMessage({ type: "prog", frac: (i + 1) / n });
+    }
+    self.postMessage({ type: "done", words });
+  } catch (err){ self.postMessage({ type: "error", msg: String((err && err.message) || err) }); }
+};`;
+function getWorker(){
+  if (!S.worker){ const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })); S.worker = new Worker(url, { type: "module" }); }
+  return S.worker;
+}
+async function to16k(){
+  const b = S.buf, oc = new OfflineAudioContext(1, Math.ceil(b.duration*16000), 16000), s = oc.createBufferSource();
+  s.buffer = b; s.connect(oc.destination); s.start(); const r = await oc.startRendering(); return r.getChannelData(0);
+}
+$("scan").addEventListener("click", async () => {
+  if (!S.buf) return;
+  const st = $("scanStatus"), pr = $("prog"), btn = $("scan");
+  btn.disabled = true; setProg(pr, 0); setStatus(st, "Getting the track ready…");
+  let w, settled = false;
+  const fail = (msg) => {
+    if (settled) return; settled = true; btn.disabled = false; setProg(pr, null);
+    if (S.worker){ S.worker.terminate(); S.worker = null; }
+    setStatus(st, msg, "err"); if (IN_VIEWER) $("viewerNote").hidden = false;
+  };
+  try {
+    const audio = await to16k();
+    w = getWorker();
+    const guard = setTimeout(() => fail(IN_VIEWER ? "Auto-scan can't run in this view." : "The speech model took too long to load. Check your connection and try again."), 90000);
+    w.onerror = () => { clearTimeout(guard); fail(IN_VIEWER ? "Auto-scan can't run in this view." : "Auto-scan couldn't start in this browser. Try Chrome, Edge or Safari."); };
+    w.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === "status") setStatus(st, m.msg);
+      else if (m.type === "load"){ clearTimeout(guard); setProg(pr, m.frac*0.3); setStatus(st, "Downloading the speech model… " + Math.round(m.frac*100) + "%"); }
+      else if (m.type === "prog"){ clearTimeout(guard); setProg(pr, 0.3 + m.frac*0.7); setStatus(st, "Listening for bad words… " + Math.round(m.frac*100) + "%"); }
+      else if (m.type === "error"){ clearTimeout(guard); fail(IN_VIEWER ? "Auto-scan can't run in this view." : "Auto-scan hit a problem: " + m.msg); }
+      else if (m.type === "done"){
+        clearTimeout(guard); settled = true; btn.disabled = false; setProg(pr, null);
+        S.words = m.words.filter(x => x.text && x.text.trim()).map(x => ({ text: x.text.trim(), s: x.s, e: x.e, on: false }));
+        applyListToWords(); $("transWrap").hidden = !S.words.length;
+        const hits = S.words.filter(x => x.on).length;
+        setStatus(st, S.words.length ? ("Done. Found " + hits + " word" + (hits === 1 ? "" : "s") + " to bleep. Give it a listen and fix anything it missed.") : "No words heard. Try Accurate scan, or mark by hand.", "good");
+      }
+    };
+    setStatus(st, "Starting the speech engine…");
+    w.postMessage({ audio, model: $("model").value });
+  } catch(err){ fail("Auto-scan couldn't start: " + (err && err.message || err)); }
+});
+if (IN_VIEWER) $("viewerNote").hidden = false;
+
+/* ---------- export ---------- */
+function wavBlob(ab){
+  const ch = ab.numberOfChannels, sr = ab.sampleRate, n = ab.length, bytes = 44 + n*ch*2;
+  const buf = new ArrayBuffer(bytes), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4, bytes-8, true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,ch,true); v.setUint32(24,sr,true); v.setUint32(28,sr*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true);
+  w(36,"data"); v.setUint32(40, n*ch*2, true);
+  const data = []; for (let c = 0; c < ch; c++) data.push(ab.getChannelData(c));
+  let o = 44; for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++){ const s = Math.max(-1, Math.min(1, data[c][i])); v.setInt16(o, s < 0 ? s*0x8000 : s*0x7fff, true); o += 2; }
+  return new Blob([buf], { type: "audio/wav" });
+}
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
+async function encodeOpusWebm(onP){
+  if (!("AudioEncoder" in window) || !("AudioData" in window)) return null;
+  const sr = 48000, ch = Math.min(2, S.buf.numberOfChannels), cfg = { codec: "opus", sampleRate: sr, numberOfChannels: ch, bitrate: 160000 };
+  try { const sup = await AudioEncoder.isConfigSupported(cfg); if (!sup.supported) return null; } catch(e){ return null; }
+  if (!window.WebMMuxer) await loadScript("https://cdn.jsdelivr.net/npm/webm-muxer@5.0.3/build/webm-muxer.js");
+  const r = await renderClean(sr, ch);
+  const target = new WebMMuxer.ArrayBufferTarget();
+  const mux = new WebMMuxer.Muxer({ target, audio: { codec: "A_OPUS", sampleRate: sr, numberOfChannels: ch } });
+  let encErr = null;
+  const enc = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => encErr = e });
+  enc.configure(cfg);
+  const F = r.length, step = 4800, chans = []; for (let c = 0; c < ch; c++) chans.push(r.getChannelData(c));
+  for (let i = 0; i < F; i += step){
+    const n = Math.min(step, F - i), d = new Float32Array(n*ch);
+    for (let c = 0; c < ch; c++) d.set(chans[c].subarray(i, i+n), c*n);
+    const ad = new AudioData({ format: "f32-planar", sampleRate: sr, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round(i/sr*1e6), data: d });
+    enc.encode(ad); ad.close();
+    if (enc.encodeQueueSize > 40){ onP(i/F); await new Promise(r => setTimeout(r, 0)); }
+    if (encErr) throw encErr;
+  }
+  await enc.flush(); mux.finalize();
+  return { blob: new Blob([target.buffer], { type: "audio/webm" }), ext: "webm" };
+}
+async function recordRealtime(onP){
+  if (!window.MediaRecorder) return null;
+  const types = ["audio/webm;codecs=opus","audio/webm","audio/mp4"], type = types.find(t => MediaRecorder.isTypeSupported(t));
+  if (!type) return null;
+  const ctx = ensureCtx(), clean = await getClean(), dest = ctx.createMediaStreamDestination();
+  const rec = new MediaRecorder(dest.stream, { mimeType: type }), parts = [];
+  rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  const src = ctx.createBufferSource(); src.buffer = clean; src.connect(dest);
+  const done = new Promise(res => rec.onstop = res);
+  rec.start(); src.start(); const t0 = ctx.currentTime;
+  const iv = setInterval(() => onP(Math.min(1, (ctx.currentTime - t0)/clean.duration), true), 400);
+  await new Promise(res => src.onended = res); rec.stop(); await done; clearInterval(iv);
+  return { blob: new Blob(parts, { type }), ext: type.includes("mp4") ? "mp4" : "webm" };
+}
+if (IN_VIEWER){
+  window.claude.use("downloads").then(dl => { S.dl = dl; if (!dl){ $("saveHint").textContent = "Saving files isn't available in this view. Open Clean Cut in a browser to save."; } }).catch(() => {});
+}
+$("export").addEventListener("click", async () => {
+  if (!S.buf) return;
+  const st = $("expStatus"), pr = $("expProg"), btn = $("export"); stop();
+  btn.disabled = true; setProg(pr, 0); setStatus(st, "Building the clean version…");
+  const onP = (f, rt) => { setProg(pr, f); setStatus(st, rt ? ("Recording the clean version in real time… " + Math.round(f*100) + "%") : ("Encoding… " + Math.round(f*100) + "%")); };
+  const base = (S.name || "track") + " (Clean Cut)";
+  try {
+    if (S.dl){
+      let out = null;
+      try { out = await encodeOpusWebm(onP); } catch(e){ out = null; }
+      if (!out) out = await recordRealtime(onP);
+      if (!out) throw new Error("This browser can't build an audio file here.");
+      setProg(pr, 1); setStatus(st, "Saving…");
+      await S.dl.save({ filename: base + "." + out.ext, data: out.blob });
+      setStatus(st, "Saved " + base + "." + out.ext, "good");
+    } else if (IN_VIEWER){
+      throw new Error("Saving isn't available in this view.");
+    } else {
+      const r = await getClean(); setProg(pr, 0.6);
+      const blob = wavBlob(r), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = base + ".wav"; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setProg(pr, 1); setStatus(st, "Saved " + base + ".wav", "good");
+    }
+  } catch(err){
+    const code = err && err.code;
+    setStatus(st, code === "declined" ? "Save cancelled." : code === "host_unavailable" ? "This app can't save files. Open Clean Cut in your browser to save." : ("Couldn't save: " + ((err && err.message) || err)), code === "declined" ? "" : "err");
+  } finally { btn.disabled = false; setTimeout(() => setProg(pr, null), 800); }
+});
+
+/* ---------- boot ---------- */
+renderSounds(); renderRegions(); syncAB(); syncPlay();
+})();
+</script>
+</body></html>
