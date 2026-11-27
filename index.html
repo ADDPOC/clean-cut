@@ -20,7 +20,7 @@ html,body{background:var(--ink);color:var(--fg)}
 body{font-family:var(--body);font-size:16px;line-height:1.45;
   background:radial-gradient(1200px 500px at 50% -180px,#2a1452 0%,transparent 70%),var(--ink);
   min-height:100%;}
-.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 150px;display:flex;flex-direction:column;gap:16px}
+.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 210px;display:flex;flex-direction:column;gap:16px}
 header.crest{display:flex;align-items:center;gap:14px;padding-block:6px 4px}
 header.crest img{width:64px;height:64px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(142,68,255,.55)}
 .brand{min-width:0}
@@ -89,6 +89,15 @@ summary{cursor:pointer;color:var(--muted);font-weight:600}
 .deck{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(14,11,21,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
   padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-top:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .deck-in{max-width:780px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.deck-row2{max-width:780px;margin:8px auto 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.deck-row2 button{min-height:38px;padding:6px 12px;font-size:14px}
+.speed{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-left:auto}
+.speed button{border:0;border-radius:0;min-height:34px;padding:4px 10px;font:600 12px var(--mono);background:transparent;color:var(--muted)}
+.speed button[aria-pressed="true"]{background:var(--gold);color:#1a1200}
+.w.sel{outline:2px solid var(--gold)}
+.w.edited{text-decoration:underline dotted var(--gold-2)}
+.wedit{background:var(--panel-2);border:1px solid var(--gold);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.wedit input{flex:1;min-width:140px}
 .deck .play{width:52px;height:52px;border-radius:50%;padding:0;flex:none}
 .deck .time{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .ab{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;align-self:flex-start}
@@ -96,7 +105,7 @@ summary{cursor:pointer;color:var(--muted);font-weight:600}
 .ab button[aria-pressed="true"]{background:var(--purple);color:#fff}
 .mark{flex:none;min-width:110px;height:52px;border-radius:12px;font-family:var(--display);font-weight:400;letter-spacing:.06em;background:linear-gradient(180deg,#3a1f1f,#2a1515);border-color:#6b2a33;color:#ffd5db;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mark.down{background:var(--red);color:#fff;border-color:var(--red);transform:scale(.97)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--gold);color:#1a1200;font-weight:700;padding:10px 16px;border-radius:99px;z-index:30;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--gold);color:#1a1200;font-weight:700;padding:10px 16px;border-radius:99px;z-index:30;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .notice{background:rgba(142,68,255,.12);border:1px solid #4b2f80;border-radius:10px;padding:10px 12px;font-size:14px;color:#dccbff}
 footer{color:var(--muted);font-size:12px;text-align:center;letter-spacing:.08em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -133,15 +142,26 @@ footer{color:var(--muted);font-size:12px;text-align:center;letter-spacing:.08em}
       <select id="model" aria-label="Scan quality">
         <option value="Xenova/whisper-tiny.en">Fast scan</option>
         <option value="Xenova/whisper-base.en" selected>Accurate scan</option>
+        <option value="Xenova/whisper-small.en">Deep scan (big download, slower)</option>
       </select>
       <button class="primary" id="scan" disabled>Auto-scan</button>
+      <button id="scanHere" disabled>Re-scan 30s here</button>
     </div>
     <div class="progress" id="prog" hidden><div></div></div>
     <p class="status" id="scanStatus" role="status"></p>
     <div class="notice" id="viewerNote" hidden>Auto-scan downloads a speech model the first time (about 80&nbsp;MB, then it's cached). The Claude viewer blocks that download, so in this view use <b>Hold to mark</b>. Open your installed copy of Clean Cut to auto-scan.</div>
     <div id="transWrap" hidden>
-      <p class="hint" style="margin-bottom:6px">Tap any word to bleep it or let it through.</p>
+      <p class="hint" style="margin-bottom:6px">Tap a word to fix it, bleep it, or add it to your list. Words you add get bleeped everywhere, now and on every re-scan.</p>
       <div class="transcript" id="transcript"></div>
+      <div class="wedit" id="wedit" hidden>
+        <div class="row"><input type="text" id="weText" aria-label="Correct this word" autocomplete="off" spellcheck="false"><span class="mono" id="weTime" style="color:var(--muted)"></span></div>
+        <div class="row">
+          <button id="wePlay">Hear it</button>
+          <button id="weToggle">Bleep it</button>
+          <button class="gold" id="weAlways">Always bleep this</button>
+          <button id="weDone">Done</button>
+        </div>
+      </div>
     </div>
     <details>
       <summary>Bad word list</summary>
@@ -194,6 +214,16 @@ footer{color:var(--muted);font-size:12px;text-align:center;letter-spacing:.08em}
     </div>
     <button class="mark" id="mark" aria-label="Hold to mark a bleep">HOLD TO<br>BLEEP</button>
   </div>
+  <div class="deck-row2">
+    <button id="back5" aria-label="Back 5 seconds">« 5s</button>
+    <button id="back1" aria-label="Back 1 second">‹ 1s</button>
+    <button id="fwd5" aria-label="Forward 5 seconds">5s »</button>
+    <div class="speed" role="group" aria-label="Speed">
+      <button data-rate="0.5" aria-pressed="false">0.5×</button>
+      <button data-rate="0.75" aria-pressed="false">0.75×</button>
+      <button data-rate="1" aria-pressed="true">1×</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 
@@ -212,7 +242,7 @@ const S = {
   pad: 0.05, vol: 0.7, pitch: 1000,
   clean: null, dirty: true, listen: "clean",
   playing: false, src: null, startAt: 0, offset: 0,
-  markStart: null, list: DEFAULT_WORDS.slice(), dl: null, worker: null, rafId: 0
+  markStart: null, rate: 1, sel: null, list: DEFAULT_WORDS.slice(), dl: null, worker: null, rafId: 0
 };
 
 /* ---------- storage (per-device convenience) ---------- */
@@ -293,7 +323,7 @@ async function loadFile(f){
     $("fname").textContent = f.name; $("fdur").textContent = fmt(S.dur,false);
     $("loaded").hidden = false; $("wave").hidden = false; $("legend").hidden = false; $("deck").hidden = false;
     drop.querySelector("strong").textContent = "Pick a different track";
-    $("scan").disabled = false; $("export").disabled = false;
+    $("scan").disabled = false; $("export").disabled = false; $("scanHere").disabled = false; $("scan").textContent = "Auto-scan"; S.sel = null; $("wedit").hidden = true;
     $("transWrap").hidden = true;
     computePeaks(); drawWave(); renderRegions(); tick();
     setStatus($("scanStatus"), "Loaded. Tap Auto-scan, or press play and hold the red button on each bad word.");
@@ -459,7 +489,7 @@ function addRegion(s, e, word, from, wordIdx){
 }
 function removeRegion(id){
   const r = S.regions.find(x => x.id === id);
-  if (r && r.wordIdx != null && S.words[r.wordIdx]){ S.words[r.wordIdx].on = false; renderTranscript(); }
+  if (r && r.wordIdx != null && S.words[r.wordIdx]){ S.words[r.wordIdx].on = false; S.words[r.wordIdx].force = false; renderTranscript(); }
   S.regions = S.regions.filter(x => x.id !== id);
 }
 let openId = null;
@@ -499,7 +529,7 @@ function renderRegions(){
   }
   drawWave();
 }
-$("clearAll").addEventListener("click", () => { S.regions = []; S.words.forEach(w => w.on = false); renderTranscript(); renderRegions(); changed(); toast("All bleeps removed"); });
+$("clearAll").addEventListener("click", () => { S.regions = []; S.words.forEach(w => { w.on = false; w.force = false; }); renderTranscript(); renderRegions(); changed(); toast("All bleeps removed"); });
 
 /* ---------- transcript ---------- */
 function renderTranscript(){
@@ -507,19 +537,42 @@ function renderTranscript(){
   S.words.forEach((w, i) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "w" + (w.on ? " hit" : "");
     b.textContent = w.text; b.title = fmt(w.s);
-    b.addEventListener("click", () => {
-      if (w.on){ const r = S.regions.find(x => x.wordIdx === i); if (r) S.regions = S.regions.filter(x => x !== r); w.on = false; }
-      else { addRegion(w.s, w.e, w.text.trim(), "auto", i); w.on = true; }
-      renderTranscript(); renderRegions(); changed();
-    });
+    if (w.edited) b.classList.add("edited");
+    if (S.sel === i) b.classList.add("sel");
+    b.addEventListener("click", () => openWord(i));
     box.append(b, document.createTextNode(" "));
   });
 }
 function applyListToWords(){
   S.regions = S.regions.filter(r => r.from !== "auto");
-  S.words.forEach((w, i) => { w.on = isBad(w.text); if (w.on) addRegion(w.s, w.e, w.text.trim(), "auto", i); });
-  renderTranscript(); renderRegions(); changed();
+  S.words.forEach((w, i) => { w.on = w.force != null ? w.force : isBad(w.text); if (w.on) addRegion(w.s, w.e, w.text.trim(), "auto", i); });
+  renderTranscript(); renderRegions(); changed(); syncWordEditor();
 }
+function openWord(i){
+  const w = S.words[i]; if (!w) return;
+  S.sel = i; $("wedit").hidden = false; $("weText").value = w.text; $("weTime").textContent = fmt(w.s);
+  stop(); S.offset = Math.max(0, w.s); if (S.isVideo) $("vid").currentTime = S.offset; tick();
+  syncWordEditor(); renderTranscript();
+}
+function syncWordEditor(){
+  const w = S.words[S.sel]; if (!w){ $("wedit").hidden = true; return; }
+  $("weToggle").textContent = w.on ? "Let it through" : "Bleep it";
+  const n = norm(w.text).replace(/\*/g, "");
+  $("weAlways").disabled = !n || RX.some(rx => rx.test(n));
+  $("weAlways").textContent = !n ? "Always bleep this" : RX.some(rx => rx.test(n)) ? 'Already on your list' : 'Always bleep "' + n + '"';
+}
+$("weText").addEventListener("input", () => {
+  const w = S.words[S.sel]; if (!w) return;
+  w.text = $("weText").value; w.edited = true; w.force = null; applyListToWords();
+});
+$("wePlay").addEventListener("click", () => { const w = S.words[S.sel]; if (w) play(Math.max(0, w.s - 1.5), Math.min(S.dur, w.e + 1)); });
+$("weToggle").addEventListener("click", () => { const w = S.words[S.sel]; if (!w) return; w.force = !w.on; applyListToWords(); });
+$("weAlways").addEventListener("click", () => {
+  const w = S.words[S.sel]; if (!w) return; const n = norm(w.text).replace(/\*/g, ""); if (!n) return;
+  S.list.push(n); RX = compile(S.list); $("wordlist").value = S.list.join("\n"); store.set("ecc.words", S.list.join("\n"));
+  w.force = null; applyListToWords(); toast('"' + n + '" added to your list');
+});
+$("weDone").addEventListener("click", () => { S.sel = null; $("wedit").hidden = true; renderTranscript(); });
 
 /* ---------- word list editor ---------- */
 $("wordlist").value = S.list.join("\n");
@@ -574,7 +627,7 @@ async function getClean(){
 }
 
 /* ---------- playback ---------- */
-function now(){ return S.playing ? Math.min(S.dur, S.offset + (S.ctx.currentTime - S.startAt)) : S.offset; }
+function now(){ return S.playing ? Math.min(S.dur, S.offset + (S.ctx.currentTime - S.startAt) * S.rate) : S.offset; }
 let playToken = 0;
 async function play(from, stopAt){
   if (!S.buf) return;
@@ -583,11 +636,11 @@ async function play(from, stopAt){
   const buf = S.listen === "clean" ? await getClean() : S.buf;
   if (tok !== playToken) return;
   from = Math.max(0, Math.min(from, S.dur - 0.01));
-  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = S.rate; src.connect(ctx.destination);
   S.src = src; S.startAt = ctx.currentTime; S.offset = from; S.playing = true; S.stopAt = stopAt;
   src.onended = () => { if (S.src === src){ S.offset = S.stopAt ? S.stopAt : 0; if (!S.stopAt && now() < S.dur - 0.1) S.offset = now(); S.playing = false; S.src = null; S.stopAt = null; syncPlay(); tick(); } };
   if (stopAt) src.start(0, from, Math.max(0.05, stopAt - from)); else src.start(0, from);
-  if (S.isVideo){ const v = $("vid"); v.currentTime = from; v.play().catch(() => {}); }
+  if (S.isVideo){ const v = $("vid"); v.playbackRate = S.rate; v.currentTime = from; v.play().catch(() => {}); }
   syncPlay(); loop();
 }
 function stopSrc(){ if (S.src){ const s = S.src; S.src = null; try { s.onended = null; s.stop(); } catch(e){} } }
@@ -599,17 +652,29 @@ function loop(){ cancelAnimationFrame(S.rafId); const f = () => { tick(); if (S.
 $("play").addEventListener("click", () => { if (S.playing) stop(); else play(S.offset >= S.dur - 0.05 ? 0 : S.offset); });
 $("abClean").addEventListener("click", () => { S.listen = "clean"; syncAB(); if (S.playing) play(now()); });
 $("abOrig").addEventListener("click", () => { S.listen = "orig"; syncAB(); if (S.playing) play(now()); });
+function seek(d){
+  if (!S.buf) return; const t = Math.max(0, Math.min(S.dur - 0.05, now() + d));
+  if (S.playing) play(t); else { S.offset = t; if (S.isVideo) $("vid").currentTime = t; tick(); }
+}
+$("back5").addEventListener("click", () => seek(-5));
+$("back1").addEventListener("click", () => seek(-1));
+$("fwd5").addEventListener("click", () => seek(5));
+document.querySelectorAll(".speed button").forEach(b => b.addEventListener("click", () => {
+  const t = now(); S.rate = +b.dataset.rate;
+  document.querySelectorAll(".speed button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  if (S.playing) play(t, S.stopAt);
+}));
 
 /* ---------- hold to mark ---------- */
 const markBtn = $("mark"), REACT = 0.28;
 function markDown(){
   if (!S.buf) return;
   if (!S.playing){ toast("Press play first, then hold on each bad word"); return; }
-  S.markStart = Math.max(0, now() - REACT); markBtn.classList.add("down");
+  S.markStart = Math.max(0, now() - REACT * S.rate); markBtn.classList.add("down");
 }
 function markUp(){
   if (S.markStart == null) return;
-  let e = Math.max(0, now() - 0.08); const s = S.markStart; S.markStart = null; markBtn.classList.remove("down");
+  let e = Math.max(0, now() - 0.08 * S.rate); const s = S.markStart; S.markStart = null; markBtn.classList.remove("down");
   if (e - s < 0.3) e = s + 0.45;
   addRegion(s, e, "Marked by hand", "manual"); renderRegions(); changed();
   toast("Bleep added at " + fmt(s));
@@ -622,6 +687,8 @@ document.addEventListener("keydown", e => {
   const tag = (e.target.tagName || "").toLowerCase(); if (tag === "textarea" || tag === "input" || tag === "select") return;
   if ((e.key === "b" || e.key === "B") && !e.repeat){ e.preventDefault(); markDown(); }
   if (e.key === " " && S.buf && tag !== "button"){ e.preventDefault(); $("play").click(); }
+  if (e.key === "ArrowLeft" && S.buf){ e.preventDefault(); seek(e.shiftKey ? -5 : -1); }
+  if (e.key === "ArrowRight" && S.buf){ e.preventDefault(); seek(e.shiftKey ? 5 : 1); }
 });
 document.addEventListener("keyup", e => { if (e.key === "b" || e.key === "B") markUp(); });
 
@@ -631,7 +698,7 @@ import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transfo
 env.allowLocalModels = false;
 let asr = null, cur = null;
 self.onmessage = async (e) => {
-  const { audio, model } = e.data;
+  const { audio, model, base = 0 } = e.data;
   try {
     if (!asr || cur !== model){
       self.postMessage({ type: "status", msg: "Downloading the speech model (first time only)…" });
@@ -650,7 +717,7 @@ self.onmessage = async (e) => {
     for (let i = 0; i < n; i++){
       const a = Math.max(0, i * SEG - OV), b = Math.min(audio.length, (i + 1) * SEG + OV);
       const out = await asr(audio.subarray(a, b), { return_timestamps: "word" });
-      const off = a / SR, lo = i * SEG / SR, hi = (i + 1) * SEG / SR;
+      const off = base + a / SR, lo = base + i * SEG / SR, hi = base + (i + 1) * SEG / SR;
       for (const c of (out.chunks || [])){
         const s = (c.timestamp[0] ?? 0) + off, en = (c.timestamp[1] ?? (c.timestamp[0] + 0.4)) + off;
         if (s >= lo && s < hi) words.push({ text: c.text, s, e: en });
@@ -668,18 +735,21 @@ async function to16k(){
   const b = S.buf, oc = new OfflineAudioContext(1, Math.ceil(b.duration*16000), 16000), s = oc.createBufferSource();
   s.buffer = b; s.connect(oc.destination); s.start(); const r = await oc.startRendering(); return r.getChannelData(0);
 }
-$("scan").addEventListener("click", async () => {
+$("scan").addEventListener("click", () => runScan(null));
+$("scanHere").addEventListener("click", () => { const c = now(); runScan([Math.max(0, c - 10), Math.min(S.dur, c + 20)]); });
+async function runScan(range){
   if (!S.buf) return;
-  const st = $("scanStatus"), pr = $("prog"), btn = $("scan");
-  btn.disabled = true; setProg(pr, 0); setStatus(st, "Getting the track ready…");
+  const st = $("scanStatus"), pr = $("prog"), btn = $("scan"), btn2 = $("scanHere");
+  stop(); btn.disabled = true; btn2.disabled = true; setProg(pr, 0);
+  setStatus(st, range ? "Re-scanning " + fmt(range[0]) + " to " + fmt(range[1]) + "…" : "Getting the track ready…");
   let w, settled = false;
   const fail = (msg) => {
-    if (settled) return; settled = true; btn.disabled = false; setProg(pr, null);
+    if (settled) return; settled = true; btn.disabled = false; btn2.disabled = false; setProg(pr, null);
     if (S.worker){ S.worker.terminate(); S.worker = null; }
     setStatus(st, msg, "err"); if (IN_VIEWER) $("viewerNote").hidden = false;
   };
   try {
-    const audio = await to16k();
+    let audio = await to16k(); if (range) audio = audio.slice(Math.floor(range[0] * 16000), Math.ceil(range[1] * 16000));
     w = getWorker();
     const guard = setTimeout(() => fail(IN_VIEWER ? "Auto-scan can't run in this view." : "The speech model took too long to load. Check your connection and try again."), 90000);
     w.onerror = () => { clearTimeout(guard); fail(IN_VIEWER ? "Auto-scan can't run in this view." : "Auto-scan couldn't start in this browser. Try Chrome, Edge or Safari."); };
@@ -690,17 +760,22 @@ $("scan").addEventListener("click", async () => {
       else if (m.type === "prog"){ clearTimeout(guard); setProg(pr, 0.3 + m.frac*0.7); setStatus(st, "Listening for bad words… " + Math.round(m.frac*100) + "%"); }
       else if (m.type === "error"){ clearTimeout(guard); fail(IN_VIEWER ? "Auto-scan can't run in this view." : "Auto-scan hit a problem: " + m.msg); }
       else if (m.type === "done"){
-        clearTimeout(guard); settled = true; btn.disabled = false; setProg(pr, null);
-        S.words = m.words.filter(x => x.text && x.text.trim()).map(x => ({ text: x.text.trim(), s: x.s, e: x.e, on: false }));
+        clearTimeout(guard); settled = true; btn.disabled = false; btn2.disabled = false; setProg(pr, null);
+        const fresh = m.words.filter(x => x.text && x.text.trim()).map(x => ({ text: x.text.trim(), s: x.s, e: x.e, on: false, force: null }));
+        if (range) S.words = S.words.filter(x => x.s < range[0] || x.s >= range[1]).concat(fresh).sort((a, b) => a.s - b.s);
+        else S.words = fresh;
+        S.sel = null; $("wedit").hidden = true;
         applyListToWords(); $("transWrap").hidden = !S.words.length;
-        const hits = S.words.filter(x => x.on).length;
-        setStatus(st, S.words.length ? ("Done. Found " + hits + " word" + (hits === 1 ? "" : "s") + " to bleep. Give it a listen and fix anything it missed.") : "No words heard. Try Accurate scan, or mark by hand.", "good");
+        const inR = x => !range || (x.s >= range[0] && x.s < range[1]);
+        const hits = S.words.filter(x => x.on && inR(x)).length;
+        btn.textContent = "Re-scan all";
+        setStatus(st, fresh.length ? ("Done. " + hits + " word" + (hits === 1 ? "" : "s") + " to bleep" + (range ? " in that part" : "") + ". Listen through and fix anything it missed.") : "No words heard there. Try Deep scan, or mark by hand.", "good");
       }
     };
     setStatus(st, "Starting the speech engine…");
-    w.postMessage({ audio, model: $("model").value });
+    w.postMessage({ audio, model: $("model").value, base: range ? range[0] : 0 });
   } catch(err){ fail("Auto-scan couldn't start: " + (err && err.message || err)); }
-});
+}
 if (IN_VIEWER) $("viewerNote").hidden = false;
 
 /* ---------- export ---------- */
